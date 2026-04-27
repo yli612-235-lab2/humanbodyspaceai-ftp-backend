@@ -5,11 +5,18 @@ const cors = require('cors');
 const path = require('path');
 
 const app = express();
-const upload = multer({ storage: multer.memoryStorage() });
 
-app.use(cors());
+// Updated CORS - allow your preview domain
+app.use(cors({
+  origin: ['https://2270c77d-1f9c-4c61-b95d-620a380c7155.app-preview.com', '*'], // add * for testing
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(express.json({ limit: '500mb' }));
 app.use(express.urlencoded({ limit: '500mb', extended: true }));
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 app.post('/upload-to-ftp', upload.single('file'), async (req, res) => {
   try {
@@ -32,7 +39,7 @@ app.post('/upload-to-ftp', upload.single('file'), async (req, res) => {
     const finalFileName = `${patientID}_${Date.now()}${path.extname(file.originalname)}`;
     const finalPath = `/htdocs/zip/${finalFileName}`;
 
-    console.log(`Uploading: ${finalFileName} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+    console.log(`Uploading ${finalFileName} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
 
     await client.uploadFrom(file.buffer, finalPath);
 
