@@ -6,15 +6,13 @@ const path = require('path');
 
 const app = express();
 
-// Updated CORS - allow your preview domain
 app.use(cors({
-  origin: ['https://2270c77d-1f9c-4c61-b95d-620a380c7155.app-preview.com', '*'], // add * for testing
-  methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  origin: '*', // For testing - change to your domain later
+  methods: ['POST'],
+  allowedHeaders: ['Content-Type']
 }));
 
 app.use(express.json({ limit: '500mb' }));
-app.use(express.urlencoded({ limit: '500mb', extended: true }));
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -28,6 +26,8 @@ app.post('/upload-to-ftp', upload.single('file'), async (req, res) => {
     }
 
     const client = new ftp.Client();
+    client.ftp.verbose = true;
+
     await client.access({
       host: ftp_host,
       port: parseInt(ftp_port),
@@ -41,7 +41,11 @@ app.post('/upload-to-ftp', upload.single('file'), async (req, res) => {
 
     console.log(`Uploading ${finalFileName} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
 
-    await client.uploadFrom(file.buffer, finalPath);
+    // Fixed: Convert buffer to stream for basic-ftp
+    const { Readable } = require('stream');
+    const stream = Readable.from(file.buffer);
+
+    await client.uploadFrom(stream, finalPath);
 
     client.close();
 
@@ -56,6 +60,4 @@ app.post('/upload-to-ftp', upload.single('file'), async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
